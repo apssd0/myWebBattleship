@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Simple Battleship</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app">
+      <header class="topbar">
+        <div>
+          <h1>Battleship</h1>
+          <p>Sink the enemy fleet before your own ships go down.</p>
+        </div>
+        <button id="new-game" type="button">New Game</button>
+      </header>
+
+      <section class="status-panel" aria-live="polite">
+        <div>
+          <span class="label">Status</span>
+          <strong id="status">Choose a target on the enemy grid.</strong>
+        </div>
+        <div class="legend" aria-label="Board legend">
+          <span><i class="ship"></i> Ship</span>
+          <span><i class="hit"></i> Hit</span>
+          <span><i class="miss"></i> Miss</span>
+        </div>
+      </section>
+
+      <section class="boards" aria-label="Battleship boards">
+        <article class="board-wrap">
+          <div class="board-heading">
+            <h2>Your Fleet</h2>
+            <span id="player-count">Ships left: 0</span>
+          </div>
+          <div id="player-board" class="board" aria-label="Your board"></div>
+        </article>
+
+        <article class="board-wrap">
+          <div class="board-heading">
+            <h2>Enemy Waters</h2>
+            <span id="computer-count">Ships left: 0</span>
+          </div>
+          <div id="computer-board" class="board enemy" aria-label="Enemy board"></div>
+        </article>
+      </section>
+    </main>
+
+    <script src="script.js"></script>
+  </body>
+</html>
