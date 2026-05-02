@@ -44,7 +44,7 @@ function placeShips(board) {
         cells.push(board[shipRow][shipCol]);
       }
 
-      if (cells.some((cell) => cell.ship)) {
+      if (cells.some((cell) => cell.ship) || touchesAnotherShip(board, row, col, length, horizontal)) {
         continue;
       }
 
@@ -54,6 +54,32 @@ function placeShips(board) {
       placed = true;
     }
   });
+}
+
+function touchesAnotherShip(board, row, col, length, horizontal) {
+  for (let i = 0; i < length; i += 1) {
+    const shipRow = row + (horizontal ? 0 : i);
+    const shipCol = col + (horizontal ? i : 0);
+
+    for (let rowOffset = -1; rowOffset <= 1; rowOffset += 1) {
+      for (let colOffset = -1; colOffset <= 1; colOffset += 1) {
+        const neighborRow = shipRow + rowOffset;
+        const neighborCol = shipCol + colOffset;
+
+        if (
+          neighborRow >= 0 &&
+          neighborRow < BOARD_SIZE &&
+          neighborCol >= 0 &&
+          neighborCol < BOARD_SIZE &&
+          board[neighborRow][neighborCol].ship
+        ) {
+          return true;
+        }
+      }
+    }
+  }
+
+  return false;
 }
 
 function randomInt(max) {
