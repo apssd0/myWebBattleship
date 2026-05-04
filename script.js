@@ -229,3 +229,30 @@ function startGame() {
 
 newGameButton.addEventListener("click", startGame);
 startGame();
+
+if (typeof window !== "undefined") {
+  window.battleshipTestApi = {
+    BOARD_SIZE,
+    SHIPS,
+    getState() {
+      return {
+        playerBoard,
+        computerBoard,
+        gameOver,
+      };
+    },
+    setState(nextState) {
+      if (Object.prototype.hasOwnProperty.call(nextState, "playerBoard")) {
+        playerBoard = nextState.playerBoard;
+      }
+
+      if (Object.prototype.hasOwnProperty.call(nextState, "computerBoard")) {
+        computerBoard = nextState.computerBoard;
+      }
+
+      if (Object.prototype.hasOwnProperty.call(nextState, "gameOver")) {
+        gameOver = nextState.gameOver;
+      }
+    },
+  };
+}

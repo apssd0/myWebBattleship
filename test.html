@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Battleship Unit Tests</title>
+    <link rel="stylesheet" href="test-styles.css" />
+  </head>
+  <body>
+    <main class="test-app">
+      <header class="test-header">
+        <div>
+          <h1>Battleship Unit Tests</h1>
+          <p>Browser-based tests for every function in script.js.</p>
+        </div>
+        <button id="rerun-tests" type="button">Run Again</button>
+      </header>
+
+      <section class="summary" aria-live="polite">
+        <strong id="test-summary">Tests have not run yet.</strong>
+      </section>
+
+      <section id="test-results" class="results" aria-label="Test results"></section>
+
+      <section class="game-fixture" aria-hidden="true">
+        <button id="new-game" type="button">New Game</button>
+        <strong id="status">Fixture status</strong>
+        <span id="player-count"></span>
+        <span id="computer-count"></span>
+        <div id="player-board" class="board"></div>
+        <div id="computer-board" class="board enemy"></div>
+      </section>
+    </main>
+
+    <script src="script.js"></script>
+    <script src="tests/test-runner.js"></script>
+    <script src="tests/script.test.js"></script>
+  </body>
+</html>
