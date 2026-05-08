@@ -75,7 +75,14 @@ h1 {
   font-size: 1rem;
 }
 
-#new-game {
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.actions button {
   min-height: 44px;
   padding: 0 18px;
   border: 0;
@@ -86,7 +93,7 @@ h1 {
   font-weight: 700;
 }
 
-#new-game:hover {
+.actions button:hover {
   background: var(--accent-dark);
 }
 
@@ -200,11 +207,13 @@ h1 {
     transform 150ms ease;
 }
 
-.enemy .cell:not(.revealed):not(:disabled) {
+.enemy .cell:not(.revealed):not(:disabled),
+.setup .cell:not(:disabled) {
   cursor: pointer;
 }
 
-.enemy .cell:not(.revealed):not(:disabled):hover {
+.enemy .cell:not(.revealed):not(:disabled):hover,
+.setup .cell:not(:disabled):hover {
   background: var(--water-hover);
   transform: scale(0.96);
 }

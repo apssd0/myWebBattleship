@@ -7,10 +7,14 @@ const statusEl = document.querySelector("#status");
 const playerCountEl = document.querySelector("#player-count");
 const computerCountEl = document.querySelector("#computer-count");
 const newGameButton = document.querySelector("#new-game");
+const autoPlaceButton = document.querySelector("#auto-place");
 
 let playerBoard;
 let computerBoard;
 let gameOver = false;
+let setupMode = "manual";
+let currentShipIndex = 0;
+let currentShipCells = [];
 
 function createBoard() {
   return Array.from({ length: BOARD_SIZE }, () =>
@@ -30,56 +34,41 @@ function placeShips(board) {
       const horizontal = Math.random() > 0.5;
       const row = randomInt(BOARD_SIZE);
       const col = randomInt(BOARD_SIZE);
-      const endRow = row + (horizontal ? 0 : length - 1);
-      const endCol = col + (horizontal ? length - 1 : 0);
 
-      if (endRow >= BOARD_SIZE || endCol >= BOARD_SIZE) {
+      if (!canPlaceShipAt(board, row, col, length, horizontal)) {
         continue;
       }
 
-      const cells = [];
-      for (let i = 0; i < length; i += 1) {
-        const shipRow = row + (horizontal ? 0 : i);
-        const shipCol = col + (horizontal ? i : 0);
-        cells.push(board[shipRow][shipCol]);
-      }
-
-      if (cells.some((cell) => cell.ship) || touchesAnotherShip(board, row, col, length, horizontal)) {
-        continue;
-      }
-
-      cells.forEach((cell) => {
-        cell.ship = true;
-      });
+      placeShipAt(board, row, col, length, horizontal);
       placed = true;
     }
   });
 }
 
-function touchesAnotherShip(board, row, col, length, horizontal) {
+function canPlaceShipAt(board, row, col, length, horizontal) {
+  const endRow = row + (horizontal ? 0 : length - 1);
+  const endCol = col + (horizontal ? length - 1 : 0);
+
+  if (endRow >= BOARD_SIZE || endCol >= BOARD_SIZE) {
+    return false;
+  }
+
+  const cells = [];
   for (let i = 0; i < length; i += 1) {
     const shipRow = row + (horizontal ? 0 : i);
     const shipCol = col + (horizontal ? i : 0);
-
-    for (let rowOffset = -1; rowOffset <= 1; rowOffset += 1) {
-      for (let colOffset = -1; colOffset <= 1; colOffset += 1) {
-        const neighborRow = shipRow + rowOffset;
-        const neighborCol = shipCol + colOffset;
-
-        if (
-          neighborRow >= 0 &&
-          neighborRow < BOARD_SIZE &&
-          neighborCol >= 0 &&
-          neighborCol < BOARD_SIZE &&
-          board[neighborRow][neighborCol].ship
-        ) {
-          return true;
-        }
-      }
-    }
+    cells.push(board[shipRow][shipCol]);
   }
 
-  return false;
+  return !cells.some((cell) => cell.ship);
+}
+
+function placeShipAt(board, row, col, length, horizontal) {
+  for (let i = 0; i < length; i += 1) {
+    const shipRow = row + (horizontal ? 0 : i);
+    const shipCol = col + (horizontal ? i : 0);
+    board[shipRow][shipCol].ship = true;
+  }
 }
 
 function randomInt(max) {
@@ -87,13 +76,14 @@ function randomInt(max) {
 }
 
 function renderBoards() {
-  renderBoard(playerBoardEl, playerBoard, true);
+  renderBoard(playerBoardEl, playerBoard, true, setupMode === "manual");
   renderBoard(computerBoardEl, computerBoard, false);
   updateCounts();
 }
 
-function renderBoard(container, board, revealShips) {
+function renderBoard(container, board, revealShips, placementBoard = false) {
   container.innerHTML = "";
+  container.classList.toggle("setup", placementBoard);
 
   board.forEach((row, rowIndex) => {
     row.forEach((cell, colIndex) => {
@@ -102,8 +92,11 @@ function renderBoard(container, board, revealShips) {
       button.className = getCellClass(cell, revealShips);
       button.setAttribute("aria-label", getCellLabel(cell, revealShips));
 
-      if (!revealShips) {
-        button.disabled = gameOver || cell.hit || cell.miss;
+      if (placementBoard) {
+        button.disabled = gameOver || setupMode !== "manual";
+        button.addEventListener("click", () => handleManualPlacement(rowIndex, colIndex));
+      } else if (!revealShips) {
+        button.disabled = gameOver || setupMode !== "battle" || cell.hit || cell.miss;
         button.addEventListener("click", () => playerAttack(rowIndex, colIndex));
       } else {
         button.disabled = true;
@@ -139,8 +132,47 @@ function getCellLabel(cell, revealShips) {
   return "Water";
 }
 
+function handleManualPlacement(row, col) {
+  if (setupMode !== "manual" || gameOver) return false;
+
+  const shipLength = SHIPS[currentShipIndex];
+  if (!canAddManualShipSquare(row, col, shipLength)) {
+    statusEl.textContent = `That square is already occupied.`;
+    return false;
+  }
+
+  playerBoard[row][col].ship = true;
+  currentShipCells.push({ row, col });
+
+  if (currentShipCells.length === shipLength) {
+    currentShipIndex += 1;
+    currentShipCells = [];
+
+    if (currentShipIndex >= SHIPS.length) {
+      setupMode = "battle";
+      statusEl.textContent = "Choose a target on the enemy grid.";
+    } else {
+      updatePlacementStatus();
+    }
+  } else {
+    updatePlacementStatus();
+  }
+
+  renderBoards();
+  return true;
+}
+
+function canAddManualShipSquare(row, col, shipLength) {
+  return !playerBoard[row][col].ship && currentShipCells.length < shipLength;
+}
+
+function updatePlacementStatus() {
+  const shipLength = SHIPS[currentShipIndex];
+  statusEl.textContent = `Place length ${shipLength} ship: ${currentShipCells.length}/${shipLength} squares added.`;
+}
+
 function playerAttack(row, col) {
-  if (gameOver) return;
+  if (gameOver || setupMode !== "battle") return;
 
   const target = computerBoard[row][col];
   if (target.hit || target.miss) return;
@@ -162,7 +194,7 @@ function playerAttack(row, col) {
 }
 
 function computerAttack() {
-  if (gameOver) return;
+  if (gameOver || setupMode !== "battle") return;
 
   const available = [];
   playerBoard.forEach((row, rowIndex) => {
@@ -221,13 +253,26 @@ function startGame() {
   playerBoard = createBoard();
   computerBoard = createBoard();
   gameOver = false;
-  placeShips(playerBoard);
+  setupMode = "manual";
+  currentShipIndex = 0;
+  currentShipCells = [];
   placeShips(computerBoard);
+  updatePlacementStatus();
+  renderBoards();
+}
+
+function autoPlacePlayerShips() {
+  playerBoard = createBoard();
+  placeShips(playerBoard);
+  setupMode = "battle";
+  currentShipIndex = SHIPS.length;
+  currentShipCells = [];
   statusEl.textContent = "Choose a target on the enemy grid.";
   renderBoards();
 }
 
 newGameButton.addEventListener("click", startGame);
+autoPlaceButton.addEventListener("click", autoPlacePlayerShips);
 startGame();
 
 if (typeof window !== "undefined") {
@@ -239,6 +284,9 @@ if (typeof window !== "undefined") {
         playerBoard,
         computerBoard,
         gameOver,
+        setupMode,
+        currentShipIndex,
+        currentShipCells,
       };
     },
     setState(nextState) {
@@ -252,6 +300,18 @@ if (typeof window !== "undefined") {
 
       if (Object.prototype.hasOwnProperty.call(nextState, "gameOver")) {
         gameOver = nextState.gameOver;
+      }
+
+      if (Object.prototype.hasOwnProperty.call(nextState, "setupMode")) {
+        setupMode = nextState.setupMode;
+      }
+
+      if (Object.prototype.hasOwnProperty.call(nextState, "currentShipIndex")) {
+        currentShipIndex = nextState.currentShipIndex;
+      }
+
+      if (Object.prototype.hasOwnProperty.call(nextState, "currentShipCells")) {
+        currentShipCells = nextState.currentShipCells;
       }
     },
   };

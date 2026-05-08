@@ -44,6 +44,9 @@
       playerBoard: player,
       computerBoard: computer,
       gameOver: over,
+      setupMode: "battle",
+      currentShipIndex: api.SHIPS.length,
+      currentShipCells: [],
     });
   }
 
@@ -63,14 +66,48 @@
     assert.equal(shipCellsLeft(board), api.SHIPS.reduce((total, length) => total + length, 0));
   });
 
-  test("touchesAnotherShip detects adjacent occupied cells", (assert) => {
+
+
+  test("canPlaceShipAt only rejects out-of-bounds and overlapping placements", (assert) => {
     const board = createBoard();
     board[3][3].ship = true;
 
-    assert.equal(touchesAnotherShip(board, 3, 4, 2, true), true);
-    assert.equal(touchesAnotherShip(board, 0, 0, 2, true), false);
+    assert.equal(canPlaceShipAt(board, 0, 0, 4, true), true);
+    assert.equal(canPlaceShipAt(board, 0, 6, 4, true), false);
+    assert.equal(canPlaceShipAt(board, 2, 2, 2, true), true);
+    assert.equal(canPlaceShipAt(board, 3, 3, 2, true), false);
   });
 
+  test("manual placement adds ships one square at a time", (assert) => {
+    startGame();
+
+    assert.equal(handleManualPlacement(0, 0), true);
+    assert.equal(api.getState().currentShipCells.length, 1);
+    assert.equal(api.getState().currentShipIndex, 0);
+    assert.equal(handleManualPlacement(0, 1), true);
+    assert.equal(handleManualPlacement(0, 2), true);
+    assert.equal(handleManualPlacement(0, 3), true);
+
+    const state = api.getState();
+    assert.equal(state.currentShipIndex, 1);
+    assert.equal(state.currentShipCells.length, 0);
+    assert.equal(shipCellsLeft(state.playerBoard), 4);
+    assert.equal(document.querySelector("#status").textContent, "Place length 3 ship: 0/3 squares added.");
+  });
+
+  test("manual placement accepts scattered and adjacent empty squares", (assert) => {
+    startGame();
+
+    assert.equal(handleManualPlacement(0, 0), true);
+    assert.equal(handleManualPlacement(3, 3), true);
+    assert.equal(handleManualPlacement(1, 1), true);
+    assert.equal(handleManualPlacement(0, 1), true);
+    assert.equal(handleManualPlacement(0, 0), false, "Occupied squares still cannot be reused");
+
+    const state = api.getState();
+    assert.equal(state.currentShipIndex, 1);
+    assert.equal(shipCellsLeft(state.playerBoard), 4);
+  });
   test("randomInt floors Math.random within the requested max", (assert) => {
     withRandom([0, 0.49, 0.99], () => {
       assert.equal(randomInt(10), 0);
@@ -197,15 +234,29 @@
     assert.equal(document.querySelector("#computer-board button").disabled, true);
   });
 
-  test("startGame initializes new boards, counts, status, and gameOver", (assert) => {
+  test("startGame initializes manual placement by default", (assert) => {
     startGame();
     const state = api.getState();
 
     assert.equal(state.gameOver, false);
-    assert.equal(shipCellsLeft(state.playerBoard), 14);
+    assert.equal(state.setupMode, "manual");
+    assert.equal(state.currentShipIndex, 0);
+    assert.equal(state.currentShipCells.length, 0);
+    assert.equal(shipCellsLeft(state.playerBoard), 0);
     assert.equal(shipCellsLeft(state.computerBoard), 14);
+    assert.equal(document.querySelector("#status").textContent, "Place length 4 ship: 0/4 squares added.");
+    assert.equal(document.querySelector("#computer-board button").disabled, true);
+  });
+
+  test("autoPlacePlayerShips places the player fleet and starts battle mode", (assert) => {
+    startGame();
+    autoPlacePlayerShips();
+    const state = api.getState();
+
+    assert.equal(state.setupMode, "battle");
+    assert.equal(shipCellsLeft(state.playerBoard), 14);
     assert.equal(document.querySelector("#status").textContent, "Choose a target on the enemy grid.");
-    assert.equal(document.querySelectorAll("#computer-board button").length, 64);
+    assert.equal(document.querySelector("#computer-board button").disabled, false);
   });
 })();
 
